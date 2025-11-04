@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سیستم جامع آمار بیمارستان</title>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    <style>
+        /* استایل‌ها بدون تغییر باقی می‌مانند */
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+            padding: 25px;
+        }
+        
+        .contact-info {
+            text-align: center;
+            margin-bottom: 15px;
+            font-size: 14px;
+            color: #555;
+        }
+        
+        .contact-info div {
+            margin-bottom: 5px;
+        }
+        
+        .contact-info a {
+            color: #3498db;
+            text-decoration: none;
+            margin: 0 5px;
+        }
+        
+        .contact-info a:hover {
+            text-decoration: underline;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 15px;
+        }
+        
+        .upload-section {
+            background-color: #f8f9fa;
+            border: 2px dashed #3498db;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            margin-bottom: 25px;
+            transition: all 0.3s;
+        }
+        
+        .upload-section:hover {
+            background-color: #e8f4fc;
+        }
+        
+        .upload-section h2 {
+            color: #3498db;
+            margin: 0 0 10px 0;
+            font-size: 18px;
+        }
+        
+        .file-input {
+            margin: 10px 0;
+        }
+        
+        .upload-btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s;
+        }
+        
+        .upload-btn:hover {
+            background-color: #2980b9;
+        }
+        
+        .sheet-selector {
+            margin: 15px 0;
+            text-align: center;
+        }
+        
+        .sheet-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .sheet-btn {
+            background-color: #95a5a6;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        .sheet-btn:hover {
+            background-color: #7f8c8d;
+        }
+        
+        .sheet-btn.active {
+            background-color: #3498db;
+        }
+        
+        .chart-section {
+            margin-bottom: 30px;
+        }
+        
+        .chart-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .filter-group {
+            flex: 1;
+            min-width: 200px;
+        }
+        
+        .multi-select {
+            height: 120px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        select, input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        .chart-wrapper {
+            position: relative;
+            margin-bottom: 20px;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 400px;
+            padding: 15px;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+        
+        .chart-title {
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #2c3e50;
+            font-size: 18px;
+        }
+        
+        .chart-controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .zoom-btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .zoom-btn:hover {
+            background-color: #2980b9;
+        }
+        
+        .data-table-container {
+            width: 100%;
+            margin-top: 30px;
+            overflow-x: auto;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.05);
+        }
+        
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 800px;
+        }
+        
+        .data-table th, .data-table td {
+            padding: 12px 15px;
+            text-align: center;
+            border: 1px solid #ddd;
+        }
+        
+        .data-table th {
+            background-color: #3498db;
+            color: white;
+            font-weight: bold;
+        }
+        
+        .data-table tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+        
+        .data-table tr:hover {
+            background-color: #e8f4fc;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .error-message {
+            color: #e74c3c;
+            text-align: center;
+            margin-top: 10px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        
+        .comparison-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .comparison-btn {
+            background-color: #2ecc71;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s;
+        }
+        
+        .comparison-btn:hover {
+            background-color: #27ae60;
+        }
+        
+        .clear-btn {
+            background-color: #e74c3c;
+        }
+        
+        .clear-btn:hover {
+            background-color: #c0392b;
+        }
+        
+        .selected-items {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #7f8c8d;
+        }
+        
+        .toggle-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+        
+        .toggle-label input {
+            width: auto;
+        }
+        
+        .section-title {
+            font-size: 20px;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        /* استایل‌های مخصوص موبایل */
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+            
+            .chart-filters {
+                flex-direction: column;
+                padding: 15px;
+            }
+            
+            .filter-group {
+                min-width: 100%;
+            }
+            
+            .chart-container {
+                height: 350px;
+                padding: 10px;
+            }
+            
+            .data-table-container {
+                margin-top: 20px;
+                border-radius: 5px;
+            }
+            
+            .data-table {
+                min-width: 600px;
+                font-size: 12px;
+            }
+            
+            .data-table th, .data-table td {
+                padding: 8px 10px;
+            }
+            
+            .comparison-controls {
+                flex-direction: column;
+            }
+            
+            .comparison-btn {
+                width: 100%;
+            }
+            
+            .sheet-buttons {
+                flex-direction: column;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            body {
+                padding: 10px;
+            }
+            
+            .container {
+                padding: 10px;
+            }
+            
+            .upload-section {
+                padding: 10px;
+            }
+            
+            .chart-filters {
+                padding: 10px;
+            }
+            
+            .chart-container {
+                height: 300px;
+            }
+            
+            .data-table {
+                min-width: 500px;
+                font-size: 11px;
+            }
+            
+            .data-table th, .data-table td {
+                padding: 6px 8px;
+            }
+            
+            .section-title {
+                font-size: 18px;
+            }
+        }
+        
+        /* استایل برای اسکرول افقی در موبایل */
+        .mobile-scroll-hint {
+            display: none;
+            text-align: center;
+            margin-top: 10px;
+            font-size: 14px;
+            color: #7f8c8d;
+        }
+        
+        @media (max-width: 768px) {
+            .mobile-scroll-hint {
+                display: block;
+            }
+        }
+        
+        /* استایل‌های مخصوص چاپ */
+        @media print {
+            body {
+                background-color: white;
+                padding: 0;
+                margin: 0;
+                font-size: 12pt;
+                line-height: 1.4;
+                display: flex;
+                justify-content: center;
+                align-items: flex-start;
+            }
+            
+            .container {
+                max-width: 100%;
+                box-shadow: none;
+                border-radius: 0;
+                padding: 10px;
+                margin: 0 auto;
+                width: 100%;
+            }
+            
+            .upload-section,
+            .chart-controls,
+            .comparison-controls,
+            .mobile-scroll-hint,
+            .chart-filters,
+            .sheet-selector,
+            .contact-info {
+                display: none !important;
+            }
+            
+            .chart-container {
+                height: 300px !important;
+                page-break-inside: avoid;
+                break-inside: avoid;
+                margin-bottom: 20px;
+                box-shadow: none;
+                border: 1px solid #ddd;
+                padding: 10px;
+                margin-left: auto;
+                margin-right: auto;
+            }
+            
+            .chart-section {
+                page-break-inside: avoid;
+                break-inside: avoid;
+                text-align: center;
+            }
+            
+            .data-table-container {
+                box-shadow: none;
+                border: 1px solid #ddd;
+                page-break-inside: avoid;
+                break-inside: avoid;
+                margin-left: auto;
+                margin-right: auto;
+            }
+            
+            .data-table {
+                font-size: 10pt;
+                margin: 0 auto;
+            }
+            
+            .data-table th {
+                background-color: #f0f0f0 !important;
+                color: black !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            
+            h1 {
+                font-size: 18pt;
+                margin-bottom: 15px;
+                padding-bottom: 10px;
+                text-align: center;
+            }
+            
+            .section-title {
+                font-size: 14pt;
+                margin-bottom: 10px;
+                text-align: center;
+            }
+            
+            /* تنظیمات برای حفظ مقیاس نمودارها در چاپ */
+            canvas {
+                max-width: 100% !important;
+                height: auto !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="contact-info">
+            <div>تهیه شده توسط رضا شیخان، کارشناس اعتباربخشی</div>
+            <div>راه ارتباطی(تلگرام): Email: REZASHAYKHAN@YAHOO.COM | 
+                <a href="https://t.me/Reza_shn1" target="_blank">Reza_shn1</a>
+            </div>
+        </div>
+        
+        <h1>سیستم جامع آمار بیمارستان</h1>
+        
+        <div class="upload-section">
+            <h2>بارگذاری فایل اکسل</h2>
+            <input type="file" id="fileInput" class="file-input" accept=".xlsx, .xls">
+            <button id="uploadBtn" class="upload-btn">بارگذاری و نمایش داده‌ها</button>
+            <div id="errorMessage" class="error-message hidden"></div>
+            
+            <div id="sheetSelector" class="sheet-selector hidden">
+                <h3>انتخاب سرفصل موضوع:</h3>
+                <div class="sheet-buttons">
+                    <button class="sheet-btn" data-sheet="0">معیارهای عملکرد بستری و تخت‌ها</button>
+                    <button class="sheet-btn" data-sheet="1">آمار بیماران (بستری، سرپایی، اورژانس)</button>
+                    <button class="sheet-btn" data-sheet="2">خدمات تخصصی و مشاوره‌ها</button>
+                    <button class="sheet-btn" data-sheet="3">ایمنی</button>
+                    <button class="sheet-btn" data-sheet="4">رضایتمندی و منابع انسانی</button>
+                    <button class="sheet-btn" data-sheet="5">اقتصادی</button>
+                    <button class="sheet-btn" data-sheet="6">توزیع تخت ها</button>
+                    <button class="sheet-btn" data-sheet="7">ارجاعات و خدمات مشاوره ای</button>
+                </div>
+            </div>
+        </div>
+        
+        <div id="chartSection" class="hidden">
+            <!-- بخش نمودار اصلی -->
+            <div class="chart-section">
+                <div class="section-title">نمودار اصلی</div>
+                
+                <div class="chart-filters">
+                    <div class="filter-group">
+                        <label for="chartType1">نوع نمودار:</label>
+                        <select id="chartType1">
+                            <option value="bar">ستونی عمودی</option>
+                            <option value="horizontalBar">ستونی افقی</option>
+                            <option value="line">خطی</option>
+                            <option value="pie">دایره‌ای</option>
+                            <option value="doughnut">حلقه‌ای</option>
+                            <option value="radar">عنکبوتی</option>
+                        </select>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <label for="dataType">نوع داده:</label>
+                        <select id="dataType">
+                            <!-- داده‌ها به صورت پویا پر خواهند شد -->
+                        </select>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <label for="hospitalFilter1">بیمارستان:</label>
+                        <select id="hospitalFilter1">
+                            <option value="all">همه بیمارستان‌ها</option>
+                            <option value="نیایش">نیایش</option>
+                            <option value="صدر">صدر</option>
+                            <option value="میلاد">میلاد</option>
+                            <option value="ایثار">ایثار</option>
+                            <option value="فجر">فجر</option>
+                            <option value="رجایی">رجایی</option>
+                            <option value="جنت">جنت</option>
+                            <option value="سلمان">سلمان</option>
+                            <option value="بوستان">بوستان</option>
+                            <option value="امام">امام</option>
+                        </select>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <label class="toggle-label">
+                            <input type="checkbox" id="showLabels1">
+                            نمایش اعداد روی نمودار
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="chart-wrapper">
+                    <div class="chart-container" id="chartContainer1">
+                        <canvas id="dataChart1"></canvas>
+                    </div>
+                    <div class="chart-controls">
+                        <button class="zoom-btn" onclick="zoomChart('chartContainer1', 'in')">+</button>
+                        <button class="zoom-btn" onclick="zoomChart('chartContainer1', 'out')">-</button>
+                        <button class="zoom-btn" onclick="resetChartZoom('chartContainer1')">↺</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- بخش نمودار مقایسه‌ای -->
+            <div class="chart-section">
+                <div class="section-title">نمودار مقایسه‌ای</div>
+                
+                <div class="chart-filters">
+                    <div class="filter-group">
+                        <label for="chartType2">نوع نمودار:</label>
+                        <select id="chartType2">
+                            <option value="bar">ستونی عمودی</option>
+                            <option value="horizontalBar">ستونی افقی</option>
+                            <option value="line">خطی</option>
+                            <option value="radar">عنکبوتی</option>
+                        </select>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <label for="dataTypeMulti">انواع داده برای مقایسه (چندتایی):</label>
+                        <select id="dataTypeMulti" class="multi-select" multiple>
+                            <!-- داده‌ها به صورت پویا پر خواهند شد -->
+                        </select>
+                        <div class="comparison-controls">
+                            <button id="addComparison" class="comparison-btn">افزودن برای مقایسه</button>
+                            <button id="clearComparison" class="comparison-btn clear-btn">پاک کردن همه</button>
+                        </div>
+                        <div id="selectedItems" class="selected-items">هیچ داده‌ای انتخاب نشده است</div>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <label for="hospitalFilter2">بیمارستان:</label>
+                        <select id="hospitalFilter2">
+                            <option value="all">همه بیمارستان‌ها</option>
+                            <option value="نیایش">نیایش</option>
+                            <option value="صدر">صدر</option>
+                            <option value="میلاد">میلاد</option>
+                            <option value="ایثار">ایثار</option>
+                            <option value="فجر">فجر</option>
+                            <option value="رجایی">رجایی</option>
+                            <option value="جنت">جنت</option>
+                            <option value="سلمان">سلمان</option>
+                            <option value="بوستان">بوستان</option>
+                            <option value="امام">امام</option>
+                        </select>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <label class="toggle-label">
+                            <input type="checkbox" id="showLabels2">
+                            نمایش اعداد روی نمودار
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="chart-wrapper">
+                    <div class="chart-container" id="chartContainer2">
+                        <canvas id="dataChart2"></canvas>
+                    </div>
+                    <div class="chart-controls">
+                        <button class="zoom-btn" onclick="zoomChart('chartContainer2', 'in')">+</button>
+                        <button class="zoom-btn" onclick="zoomChart('chartContainer2', 'out')">-</button>
+                        <button class="zoom-btn" onclick="resetChartZoom('chartContainer2')">↺</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- بخش جدول داده‌ها -->
+            <div class="data-table-container">
+                <div class="mobile-scroll-hint">← برای دیدن تمام جدول به چپ و راست اسکرول کنید →</div>
+                <table id="dataTable" class="data-table hidden">
+                    <thead>
+                        <tr>
+                            <th>شاخص</th>
+                            <th>نیایش</th>
+                            <th>صدر</th>
+                            <th>میلاد</th>
+                            <th>ایثار</th>
+                            <th>فجر</th>
+                            <th>رجایی</th>
+                            <th>جنت</th>
+                            <th>سلمان</th>
+                            <th>بوستان</th>
+                            <th>امام</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <!-- داده‌ها به صورت پویا اضافه خواهند شد -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const fileInput = document.getElementById('fileInput');
+            const uploadBtn = document.getElementById('uploadBtn');
+            const errorMessage = document.getElementById('errorMessage');
+            const chartSection = document.getElementById('chartSection');
+            const sheetSelector = document.getElementById('sheetSelector');
+            const sheetButtons = document.querySelectorAll('.sheet-btn');
+            const dataTable = document.getElementById('dataTable');
+            const tableBody = document.getElementById('tableBody');
+            const chartType1 = document.getElementById('chartType1');
+            const chartType2 = document.getElementById('chartType2');
+            const dataType = document.getElementById('dataType');
+            const dataTypeMulti = document.getElementById('dataTypeMulti');
+            const hospitalFilter1 = document.getElementById('hospitalFilter1');
+            const hospitalFilter2 = document.getElementById('hospitalFilter2');
+            const addComparisonBtn = document.getElementById('addComparison');
+            const clearComparisonBtn = document.getElementById('clearComparison');
+            const selectedItems = document.getElementById('selectedItems');
+            const showLabels1 = document.getElementById('showLabels1');
+            const showLabels2 = document.getElementById('showLabels2');
+            
+            let chart1 = null;
+            let chart2 = null;
+            let excelData = null;
+            let currentSheetIndex = 0;
+            let workbook = null;
+            let comparisonDataTypes = [];
+            
+            // رویداد کلیک بر روی دکمه بارگذاری
+            uploadBtn.addEventListener('click', function() {
+                const file = fileInput.files[0];
+                
+                if (!file) {
+                    showError('لطفاً یک فایل انتخاب کنید');
+                    return;
+                }
+                
+                if (!file.name.match(/\.(xlsx|xls)$/)) {
+                    showError('لطفاً یک فایل اکسل معتبر انتخاب کنید');
+                    return;
+                }
+                
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        workbook = XLSX.read(data, { type: 'array' });
+                        
+                        // بررسی تعداد شیت‌ها
+                        if (workbook.SheetNames.length < 8) {
+                            showError('فایل اکسل باید حداقل دارای 8 شیت باشد');
+                            return;
+                        }
+                        
+                        // نمایش انتخاب‌گر شیت
+                        sheetSelector.classList.remove('hidden');
+                        
+                        // بارگذاری اولین شیت به صورت پیش‌فرض
+                        loadSheet(0);
+                        
+                    } catch (error) {
+                        console.error(error);
+                        showError('خطا در پردازش فایل: ' + error.message);
+                    }
+                };
+                
+                reader.onerror = function() {
+                    showError('خطا در خواندن فایل');
+                };
+                
+                reader.readAsArrayBuffer(file);
+            });
+            
+            // رویداد کلیک بر روی دکمه‌های انتخاب شیت
+            sheetButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const sheetIndex = parseInt(this.getAttribute('data-sheet'));
+                    loadSheet(sheetIndex);
+                    
+                    // به‌روزرسانی وضعیت فعال بودن دکمه‌ها
+                    sheetButtons.forEach(btn => btn.classList.remove('active'));
+                    this.classList.add('active');
+                });
+            });
+            
+            // تابع بارگذاری شیت
+            function loadSheet(sheetIndex) {
+                try {
+                    currentSheetIndex = sheetIndex;
+                    const worksheet = workbook.Sheets[workbook.SheetNames[sheetIndex]];
+                    excelData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                    
+                    // بررسی ساختار داده‌ها
+                    if (excelData.length < 2) {
+                        showError('شیت انتخاب شده باید حداقل دارای یک ردیف عنوان و یک ردیف داده باشد');
+                        return;
+                    }
+                    
+                    // نمایش بخش‌های فیلتر و نمودار
+                    chartSection.classList.remove('hidden');
+                    dataTable.classList.remove('hidden');
+                    errorMessage.classList.add('hidden');
+                    
+                    // به‌روزرسانی گزینه‌های داده
+                    updateDataOptions();
+                    
+                    // به‌روزرسانی جدول و نمودار
+                    updateTable();
+                    updateCharts();
+                    
+                } catch (error) {
+                    console.error(error);
+                    showError('خطا در بارگذاری شیت: ' + error.message);
+                }
+            }
+            
+            // تابع به‌روزرسانی گزینه‌های داده
+            function updateDataOptions() {
+                // پاک کردن گزینه‌های قبلی
+                dataType.innerHTML = '';
+                dataTypeMulti.innerHTML = '';
+                
+                // اضافه کردن گزینه‌های جدید بر اساس داده‌های شیت
+                for (let i = 1; i < excelData.length; i++) {
+                    const row = excelData[i];
+                    if (row && row[0]) {
+                        const option = document.createElement('option');
+                        option.value = row[0];
+                        option.textContent = row[0];
+                        dataType.appendChild(option);
+                        
+                        const optionMulti = document.createElement('option');
+                        optionMulti.value = row[0];
+                        optionMulti.textContent = row[0];
+                        dataTypeMulti.appendChild(optionMulti);
+                    }
+                }
+                
+                // انتخاب اولین گزینه به صورت پیش‌فرض
+                if (dataType.options.length > 0) {
+                    dataType.selectedIndex = 0;
+                }
+            }
+            
+            // افزودن نوع داده برای مقایسه
+            addComparisonBtn.addEventListener('click', function() {
+                const selectedOptions = Array.from(dataTypeMulti.selectedOptions);
+                selectedOptions.forEach(option => {
+                    if (!comparisonDataTypes.includes(option.value)) {
+                        comparisonDataTypes.push(option.value);
+                    }
+                });
+                updateSelectedItems();
+                updateCharts();
+            });
+            
+            // پاک کردن همه مقایسه‌ها
+            clearComparisonBtn.addEventListener('click', function() {
+                comparisonDataTypes = [];
+                updateSelectedItems();
+                updateCharts();
+            });
+            
+            // به‌روزرسانی نمودارها هنگام تغییر فیلترها
+            chartType1.addEventListener('change', updateCharts);
+            chartType2.addEventListener('change', updateCharts);
+            dataType.addEventListener('change', updateCharts);
+            hospitalFilter1.addEventListener('change', updateCharts);
+            hospitalFilter2.addEventListener('change', updateCharts);
+            showLabels1.addEventListener('change', updateCharts);
+            showLabels2.addEventListener('change', updateCharts);
+            
+            // تابع به‌روزرسانی لیست داده‌های انتخاب شده
+            function updateSelectedItems() {
+                if (comparisonDataTypes.length === 0) {
+                    selectedItems.textContent = 'هیچ داده‌ای انتخاب نشده است';
+                } else {
+                    selectedItems.textContent = 'داده‌های انتخاب شده: ' + comparisonDataTypes.join('، ');
+                }
+            }
+            
+            // تابع به‌روزرسانی جدول
+            function updateTable() {
+                // پاک کردن محتوای قبلی جدول
+                tableBody.innerHTML = '';
+                
+                // اضافه کردن ردیف‌های داده به جدول
+                for (let i = 1; i < excelData.length; i++) {
+                    const row = excelData[i];
+                    if (row && row[0]) { // فقط ردیف‌هایی که مقدار ستون اول دارند
+                        const tr = document.createElement('tr');
+                        
+                        // اضافه کردن سلول‌های ردیف
+                        for (let j = 0; j < row.length; j++) {
+                            const td = document.createElement('td');
+                            td.textContent = row[j] || '-';
+                            tr.appendChild(td);
+                        }
+                        
+                        tableBody.appendChild(tr);
+                    }
+                }
+            }
+            
+            // تابع به‌روزرسانی نمودارها
+            function updateCharts() {
+                if (!excelData || excelData.length < 2) return;
+                
+                updateChart1();
+                updateChart2();
+            }
+            
+            // تابع به‌روزرسانی نمودار اصلی
+            function updateChart1() {
+                const selectedDataType = dataType.value;
+                const selectedChartType = chartType1.value;
+                const selectedHospital = hospitalFilter1.value;
+                const showDataLabels = showLabels1.checked;
+                
+                // پیدا کردن ردیف مربوط به نوع داده انتخاب شده
+                let dataRowIndex = -1;
+                for (let i = 1; i < excelData.length; i++) {
+                    if (excelData[i][0] === selectedDataType) {
+                        dataRowIndex = i;
+                        break;
+                    }
+                }
+                
+                if (dataRowIndex === -1) {
+                    showError('داده‌ای برای نوع انتخاب شده یافت نشد');
+                    return;
+                }
+                
+                const dataRow = excelData[dataRowIndex];
+                const headers = excelData[0];
+                
+                // آماده‌سازی داده‌ها برای نمودار
+                let labels = [];
+                let dataValues = [];
+                
+                if (selectedHospital === 'all') {
+                    // نمایش داده‌های همه بیمارستان‌ها
+                    labels = headers.slice(1); // حذف ستون اول (شاخص)
+                    dataValues = dataRow.slice(1); // حذف سلول اول (نوع داده)
+                } else {
+                    // نمایش داده‌های یک بیمارستان خاص در طول زمان
+                    labels = [];
+                    dataValues = [];
+                    
+                    for (let i = 1; i < excelData.length; i++) {
+                        const row = excelData[i];
+                        const hospitalIndex = headers.indexOf(selectedHospital);
+                        
+                        if (hospitalIndex !== -1 && row[0]) {
+                            labels.push(row[0]); // نام شاخص
+                            dataValues.push(row[hospitalIndex] || 0);
+                        }
+                    }
+                }
+                
+                // تبدیل داده‌ها به اعداد
+                const numericData = dataValues.map(value => {
+                    const num = parseFloat(value);
+                    return isNaN(num) ? 0 : num;
+                });
+                
+                // رنگ‌های نمودار
+                const backgroundColors = generateColors(labels.length, 0.7);
+                const borderColors = generateColors(labels.length, 1);
+                
+                // حذف نمودار قبلی اگر وجود دارد
+                if (chart1) {
+                    chart1.destroy();
+                }
+                
+                // ایجاد نمودار جدید
+                const ctx = document.getElementById('dataChart1').getContext('2d');
+                
+                // تنظیمات پایه برای نمودار
+                const chartConfig = {
+                    type: selectedChartType,
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: selectedDataType,
+                            data: numericData,
+                            backgroundColor: (selectedChartType === 'line' || selectedChartType === 'radar') 
+                                ? 'rgba(54, 162, 235, 0.2)' 
+                                : backgroundColors,
+                            borderColor: (selectedChartType === 'line' || selectedChartType === 'radar')
+                                ? 'rgba(54, 162, 235, 1)'
+                                : borderColors,
+                            borderWidth: 2,
+                            pointBackgroundColor: 'rgba(54, 162, 235, 1)',
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 1,
+                            pointRadius: 4,
+                            fill: selectedChartType === 'radar'
+                        }]
+                    },
+                    options: getChartOptions(selectedChartType, selectedDataType, showDataLabels),
+                    plugins: showDataLabels ? [ChartDataLabels] : []
+                };
+                
+                // تنظیم indexAxis برای نمودار افقی
+                if (selectedChartType === 'horizontalBar') {
+                    chartConfig.type = 'bar';
+                    chartConfig.options.indexAxis = 'y';
+                }
+                
+                chart1 = new Chart(ctx, chartConfig);
+                
+                // ذخیره در scope سراسری برای توابع بزرگنمایی
+                window.chart1 = chart1;
+            }
+            
+            // تابع به‌روزرسانی نمودار مقایسه‌ای
+            function updateChart2() {
+                if (comparisonDataTypes.length === 0) {
+                    // اگر هیچ داده‌ای برای مقایسه انتخاب نشده، نمودار را پاک کنید
+                    if (chart2) {
+                        chart2.destroy();
+                        chart2 = null;
+                    }
+                    document.getElementById('dataChart2').innerHTML = '<div style="text-align: center; padding-top: 150px; color: #7f8c8d;">لطفاً داده‌هایی برای مقایسه انتخاب کنید</div>';
+                    return;
+                }
+                
+                const selectedChartType = chartType2.value;
+                const selectedHospital = hospitalFilter2.value;
+                const showDataLabels = showLabels2.checked;
+                const headers = excelData[0];
+                
+                // آماده‌سازی داده‌ها برای نمودار
+                let labels = [];
+                let datasets = [];
+                
+                if (selectedHospital === 'all') {
+                    // نمایش داده‌های همه بیمارستان‌ها
+                    labels = headers.slice(1); // حذف ستون اول (شاخص)
+                    
+                    // ایجاد مجموعه داده برای هر نوع داده انتخاب شده
+                    comparisonDataTypes.forEach((dataType, index) => {
+                        // پیدا کردن ردیف مربوط به نوع داده
+                        let dataRowIndex = -1;
+                        for (let i = 1; i < excelData.length; i++) {
+                            if (excelData[i][0] === dataType) {
+                                dataRowIndex = i;
+                                break;
+                            }
+                        }
+                        
+                        if (dataRowIndex !== -1) {
+                            const dataRow = excelData[dataRowIndex];
+                            const dataValues = dataRow.slice(1); // حذف سلول اول (نوع داده)
+                            
+                            // تبدیل داده‌ها به اعداد
+                            const numericData = dataValues.map(value => {
+                                const num = parseFloat(value);
+                                return isNaN(num) ? 0 : num;
+                            });
+                            
+                            // تولید رنگ برای این مجموعه داده
+                            const color = generateColors(comparisonDataTypes.length, 0.7)[index];
+                            const borderColor = generateColors(comparisonDataTypes.length, 1)[index];
+                            
+                            datasets.push({
+                                label: dataType,
+                                data: numericData,
+                                backgroundColor: (selectedChartType === 'line' || selectedChartType === 'radar') 
+                                    ? color.replace('0.7', '0.2') 
+                                    : color,
+                                borderColor: borderColor,
+                                borderWidth: 2,
+                                pointBackgroundColor: borderColor,
+                                pointBorderColor: '#fff',
+                                pointBorderWidth: 1,
+                                pointRadius: 4,
+                                fill: selectedChartType === 'radar'
+                            });
+                        }
+                    });
+                } else {
+                    // نمایش داده‌های یک بیمارستان خاص در طول زمان
+                    labels = [];
+                    const hospitalIndex = headers.indexOf(selectedHospital);
+                    
+                    if (hospitalIndex === -1) return;
+                    
+                    // پیدا کردن تمام شاخص‌ها برای بیمارستان انتخاب شده
+                    const allIndices = [];
+                    for (let i = 1; i < excelData.length; i++) {
+                        const row = excelData[i];
+                        if (row[0]) {
+                            allIndices.push(row[0]);
+                        }
+                    }
+                    
+                    labels = allIndices;
+                    
+                    // ایجاد مجموعه داده برای هر نوع داده انتخاب شده
+                    comparisonDataTypes.forEach((dataType, index) => {
+                        // پیدا کردن ردیف مربوط به نوع داده
+                        let dataRowIndex = -1;
+                        for (let i = 1; i < excelData.length; i++) {
+                            if (excelData[i][0] === dataType) {
+                                dataRowIndex = i;
+                                break;
+                            }
+                        }
+                        
+                        if (dataRowIndex !== -1) {
+                            const dataRow = excelData[dataRowIndex];
+                            const dataValue = dataRow[hospitalIndex] || 0;
+                            
+                            // ایجاد آرایه داده برای تمام شاخص‌ها
+                            const dataValues = allIndices.map(index => {
+                                // پیدا کردن مقدار برای این شاخص و بیمارستان
+                                for (let i = 1; i < excelData.length; i++) {
+                                    if (excelData[i][0] === index) {
+                                        return parseFloat(excelData[i][hospitalIndex]) || 0;
+                                    }
+                                }
+                                return 0;
+                            });
+                            
+                            // تولید رنگ برای این مجموعه داده
+                            const color = generateColors(comparisonDataTypes.length, 0.7)[index];
+                            const borderColor = generateColors(comparisonDataTypes.length, 1)[index];
+                            
+                            datasets.push({
+                                label: dataType,
+                                data: dataValues,
+                                backgroundColor: (selectedChartType === 'line' || selectedChartType === 'radar') 
+                                    ? color.replace('0.7', '0.2') 
+                                    : color,
+                                borderColor: borderColor,
+                                borderWidth: 2,
+                                pointBackgroundColor: borderColor,
+                                pointBorderColor: '#fff',
+                                pointBorderWidth: 1,
+                                pointRadius: 4,
+                                fill: selectedChartType === 'radar'
+                            });
+                        }
+                    });
+                }
+                
+                // حذف نمودار قبلی اگر وجود دارد
+                if (chart2) {
+                    chart2.destroy();
+                }
+                
+                // ایجاد نمودار جدید
+                const ctx = document.getElementById('dataChart2').getContext('2d');
+                
+                // تنظیمات پایه برای نمودار
+                const chartConfig = {
+                    type: selectedChartType,
+                    data: {
+                        labels: labels,
+                        datasets: datasets
+                    },
+                    options: getChartOptions(selectedChartType, 'مقایسه داده‌ها', showDataLabels, true),
+                    plugins: showDataLabels ? [ChartDataLabels] : []
+                };
+                
+                // تنظیم indexAxis برای نمودار افقی
+                if (selectedChartType === 'horizontalBar') {
+                    chartConfig.type = 'bar';
+                    chartConfig.options.indexAxis = 'y';
+                }
+                
+                chart2 = new Chart(ctx, chartConfig);
+                
+                // ذخیره در scope سراسری برای توابع بزرگنمایی
+                window.chart2 = chart2;
+            }
+            
+            // تابع تولید رنگ‌های تصادفی
+            function generateColors(count, alpha) {
+                const colors = [];
+                const baseColors = [
+                    'rgba(54, 162, 235, ALPHA)',   // آبی
+                    'rgba(255, 99, 132, ALPHA)',   // قرمز
+                    'rgba(75, 192, 192, ALPHA)',   // سبز
+                    'rgba(255, 159, 64, ALPHA)',   // نارنجی
+                    'rgba(153, 102, 255, ALPHA)',  // بنفش
+                    'rgba(255, 205, 86, ALPHA)',   // زرد
+                    'rgba(201, 203, 207, ALPHA)',  // خاکستری
+                    'rgba(0, 128, 128, ALPHA)',    // فیروزه‌ای
+                    'rgba(128, 0, 128, ALPHA)',    // ارغوانی
+                    'rgba(128, 128, 0, ALPHA)'     // زیتونی
+                ];
+                
+                for (let i = 0; i < count; i++) {
+                    const color = baseColors[i % baseColors.length].replace('ALPHA', alpha);
+                    colors.push(color);
+                }
+                
+                return colors;
+            }
+            
+            // تابع تنظیمات نمودار
+            function getChartOptions(chartType, title, showDataLabels, isMultiDataset = false) {
+                const options = {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            rtl: true,
+                            labels: {
+                                font: {
+                                    family: 'Tahoma, Arial, sans-serif',
+                                    size: 12
+                                },
+                                padding: 15
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: title,
+                            font: {
+                                family: 'Tahoma, Arial, sans-serif',
+                                size: 16,
+                                weight: 'bold'
+                            },
+                            padding: 20
+                        },
+                        tooltip: {
+                            rtl: true,
+                            titleFont: {
+                                family: 'Tahoma, Arial, sans-serif'
+                            },
+                            bodyFont: {
+                                family: 'Tahoma, Arial, sans-serif'
+                            },
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.y !== undefined) {
+                                        label += context.parsed.y.toLocaleString('fa-IR');
+                                    } else if (context.parsed.x !== undefined) {
+                                        label += context.parsed.x.toLocaleString('fa-IR');
+                                    } else if (context.parsed.r !== undefined) {
+                                        label += context.parsed.r.toLocaleString('fa-IR');
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {}
+                };
+                
+                // تنظیمات برای نمودار خطی
+                if (chartType === 'line') {
+                    options.scales = {
+                        x: {
+                            ticks: {
+                                font: {
+                                    family: 'Tahoma, Arial, sans-serif'
+                                }
+                            },
+                            grid: {
+                                display: true
+                            }
+                        },
+                        y: {
+                            ticks: {
+                                font: {
+                                    family: 'Tahoma, Arial, sans-serif'
+                                },
+                                callback: function(value) {
+                                    return value.toLocaleString('fa-IR');
+                                }
+                            },
+                            grid: {
+                                display: true
+                            },
+                            beginAtZero: true
+                        }
+                    };
+                }
+                
+                // تنظیمات برای نمودارهای ستونی
+                if (chartType === 'bar' || chartType === 'horizontalBar') {
+                    options.scales = {
+                        x: {
+                            ticks: {
+                                font: {
+                                    family: 'Tahoma, Arial, sans-serif'
+                                }
+                            },
+                            grid: {
+                                display: false
+                            }
+                        },
+                        y: {
+                            ticks: {
+                                font: {
+                                    family: 'Tahoma, Arial, sans-serif'
+                                },
+                                callback: function(value) {
+                                    return value.toLocaleString('fa-IR');
+                                }
+                            },
+                            grid: {
+                                display: true
+                            },
+                            beginAtZero: true
+                        }
+                    };
+                }
+                
+                // تنظیمات برای نمودارهای دایره‌ای
+                if (chartType === 'pie' || chartType === 'doughnut') {
+                    options.plugins.tooltip.callbacks.label = function(context) {
+                        const label = context.label || '';
+                        const value = context.parsed;
+                        const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                        const percentage = Math.round((value / total) * 100);
+                        return `${label}: ${value.toLocaleString('fa-IR')} (${percentage}%)`;
+                    };
+                }
+                
+                // تنظیمات برای نمودار عنکبوتی
+                if (chartType === 'radar') {
+                    options.scales = {
+                        r: {
+                            ticks: {
+                                font: {
+                                    family: 'Tahoma, Arial, sans-serif'
+                                },
+                                callback: function(value) {
+                                    return value.toLocaleString('fa-IR');
+                                }
+                            },
+                            beginAtZero: true
+                        }
+                    };
+                }
+                
+                // تنظیمات برای نمایش اعداد روی نمودار
+                if (showDataLabels) {
+                    options.plugins.datalabels = {
+                        color: '#333',
+                        font: {
+                            family: 'Tahoma, Arial, sans-serif',
+                            size: 11,
+                            weight: 'bold'
+                        },
+                        formatter: function(value, context) {
+                            return value.toLocaleString('fa-IR');
+                        },
+                        display: function(context) {
+                            return context.dataset.data.length > 0;
+                        }
+                    };
+                }
+                
+                return options;
+            }
+            
+            // تابع نمایش خطا
+            function showError(message) {
+                errorMessage.textContent = message;
+                errorMessage.classList.remove('hidden');
+            }
+            
+            // تابع بزرگنمایی نمودار
+            window.zoomChart = function(containerId, direction) {
+                const container = document.getElementById(containerId);
+                let currentScale = parseFloat(container.style.transform?.replace('scale(', '')?.replace(')', '')) || 1;
+                
+                if (direction === 'in') {
+                    currentScale = Math.min(currentScale + 0.1, 2);
+                } else if (direction === 'out') {
+                    currentScale = Math.max(currentScale - 0.1, 0.5);
+                }
+                
+                container.style.transform = `scale(${currentScale})`;
+                container.style.transformOrigin = 'center center';
+            };
+            
+            // تابع بازنشانی بزرگنمایی
+            window.resetChartZoom = function(containerId) {
+                const container = document.getElementById(containerId);
+                container.style.transform = 'scale(1)';
+            };
+            
+            // فعال کردن اولین دکمه شیت به صورت پیش‌فرض
+            if (sheetButtons.length > 0) {
+                sheetButtons[0].classList.add('active');
+            }
+        });
+    </script>
+</body>
+</html>
